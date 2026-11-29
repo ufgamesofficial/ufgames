@@ -1,0 +1,1454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title id="page-title">UF Games</title>
+  <link id="page-favicon" rel="icon" type="image/png" href="logo.png">
+  <style>
+    :root {
+      --blue-primary: #0b57d0;
+      --blue-bright: #1a73e8;
+      --blue-soft: #d3e3fd;
+      --blue-surface: #edf2fa;
+      --blue-tint: #f3f6fc;
+      --white: #ffffff;
+      --text-primary: #1f1f1f;
+      --text-secondary: #444746;
+      --text-muted: #747775;
+      --border-light: #e0e3eb;
+      --spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --spring-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --apple-glide: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    html { scroll-behavior: smooth; }
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--white); color: var(--text-primary); min-height: 100vh; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+
+    #splash-screen { position: fixed; inset: 0; z-index: 9999; background: radial-gradient(circle at 50% 42%, #fff 0%, var(--blue-tint) 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; transition: opacity .65s var(--apple-glide), transform .65s var(--apple-glide), visibility .65s; }
+    #splash-screen.hide { opacity: 0; transform: scale(1.06); visibility: hidden; pointer-events: none; }
+    .splash-logo-img { width: 104px; height: 104px; border-radius: 26px; object-fit: contain; filter: drop-shadow(0 16px 32px rgba(11,87,208,.22)); transform: scale(.65) translateY(16px); opacity: 0; animation: splashLogoIn .8s var(--spring-bounce) .1s forwards; }
+    .splash-title { font-size: 26px; font-weight: 700; letter-spacing: -.5px; opacity: 0; transform: translateY(12px); animation: splashTextIn .65s var(--apple-glide) .35s forwards; }
+    .splash-title span, .brand-text span, .auth-heading span { color: var(--blue-primary); }
+    @keyframes splashLogoIn { to { opacity: 1; transform: scale(1) translateY(0); } }
+    @keyframes splashTextIn { to { opacity: 1; transform: translateY(0); } }
+    @keyframes tabReveal { from { opacity: 0; transform: translateY(10px) scale(.992); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+    #auth-screen { position: fixed; inset: 0; z-index: 500; background: radial-gradient(circle at 50% 0%, var(--blue-tint) 0%, #fff 65%); display: flex; align-items: center; justify-content: center; padding: 20px; opacity: 0; visibility: hidden; pointer-events: none; transform: scale(.98); transition: opacity .45s var(--apple-glide), transform .45s var(--apple-glide), visibility .45s; overflow-y: auto; }
+    #auth-screen.show { opacity: 1; visibility: visible; pointer-events: auto; transform: scale(1); }
+    .auth-card { width: 100%; max-width: 420px; background: var(--white); border: 1px solid var(--border-light); border-radius: 28px; padding: 30px 24px 26px; box-shadow: 0 20px 50px rgba(11,87,208,.08); }
+    .auth-panel { display: none; animation: tabReveal .38s var(--apple-glide); }
+    .auth-panel.active { display: block; }
+    .auth-brand { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 22px; }
+    .auth-logo-img { width: 68px; height: 68px; border-radius: 18px; object-fit: contain; margin-bottom: 14px; filter: drop-shadow(0 8px 18px rgba(11,87,208,.16)); }
+    .auth-heading { font-size: 22px; font-weight: 700; letter-spacing: -.4px; }
+    .auth-sub { font-size: 14px; color: var(--text-secondary); margin-top: 4px; }
+    .auth-form { display: flex; flex-direction: column; gap: 12px; }
+    .auth-input, .form-input, .form-textarea, .form-select { width: 100%; min-height: 48px; border-radius: 14px; border: 1px solid var(--border-light); background: var(--blue-tint); padding: 12px 16px; font-size: 15px; color: var(--text-primary); outline: none; transition: border-color .25s ease, background-color .25s ease, box-shadow .25s ease; }
+    .form-textarea { min-height: 96px; resize: vertical; line-height: 1.5; }
+    .auth-input:focus, .form-input:focus, .form-textarea:focus, .form-select:focus { border-color: var(--blue-primary); background: var(--white); box-shadow: 0 0 0 3px rgba(11,87,208,.12); }
+    .auth-error { display: none; background: #fef2f2; border: 1px solid #fecaca; color: #dc2626; font-size: 13px; font-weight: 500; padding: 10px 14px; border-radius: 12px; margin-bottom: 12px; text-align: center; }
+    .auth-error.show { display: block; }
+    .auth-success { display: none; background: #ecfdf5; border: 1px solid #a7f3d0; color: #047857; font-size: 13.5px; font-weight: 600; padding: 12px 14px; border-radius: 14px; margin-top: 12px; text-align: center; }
+    .auth-success.show { display: block; animation: tabReveal .32s var(--apple-glide); }
+    .auth-submit-btn { width: 100%; height: 48px; border-radius: 999px; border: none; background: var(--blue-primary); color: var(--white); font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 4px; transition: transform .32s var(--spring-bounce), background-color .25s ease, box-shadow .3s var(--apple-glide); }
+    .auth-submit-btn:disabled, .google-btn:disabled { opacity: .6; cursor: not-allowed; }
+    .auth-divider { display: flex; align-items: center; gap: 12px; margin: 18px 0; color: var(--text-muted); font-size: 13px; }
+    .auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--border-light); }
+    .google-btn { width: 100%; height: 48px; border-radius: 999px; border: 1px solid var(--border-light); background: var(--white); color: var(--text-primary); font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; transition: transform .32s var(--spring-bounce), background-color .25s ease, box-shadow .3s var(--apple-glide); }
+    .auth-admin-row { margin-top: 18px; text-align: center; }
+    .auth-back-row { display: flex; align-items: center; margin-bottom: 10px; }
+    .logout-btn { margin-top: 14px; width: 100%; height: 46px; border-radius: 999px; border: 1px solid #fecaca; background: #fef2f2; color: #dc2626; font-size: 14.5px; font-weight: 600; cursor: pointer; transition: transform .32s var(--spring-bounce), background-color .25s ease; }
+
+    .app-shell { width: 100%; min-height: 100vh; background: var(--white); position: relative; padding-bottom: 88px; opacity: 0; transform: translateY(10px); transition: opacity .6s var(--apple-glide), transform .6s var(--apple-glide); }
+    .app-shell.ready { opacity: 1; transform: translateY(0); }
+    .top-header { position: sticky; top: 0; z-index: 40; background: rgba(255,255,255,.88); backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%); padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid rgba(224,227,235,.5); }
+    .brand-group { display: flex; align-items: center; gap: 10px; }
+    .brand-logo-img { width: 36px; height: 36px; border-radius: 10px; object-fit: contain; display: block; }
+    .brand-text { font-size: 20px; font-weight: 700; letter-spacing: -.4px; }
+    .header-actions { display: flex; align-items: center; gap: 10px; }
+    .avatar-btn { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--blue-soft); background: linear-gradient(145deg, var(--blue-surface), var(--blue-soft)); color: var(--blue-primary); font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; cursor: pointer; overflow: hidden; transition: transform .32s var(--spring-bounce), border-color .28s ease; }
+    .avatar-btn img, .profile-avatar-lg img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+    .tab-view { display: none; }
+    .tab-view.active { display: block; animation: tabReveal .44s var(--apple-glide); }
+    .chips-scroll, .category-scroll, .admin-tabs, .game-picker-grid { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; }
+    .chips-scroll::-webkit-scrollbar, .category-scroll::-webkit-scrollbar, .admin-tabs::-webkit-scrollbar, .game-picker-grid::-webkit-scrollbar, .detail-shots::-webkit-scrollbar { display: none; }
+    .chips-scroll { padding: 12px 16px 14px; }
+    .filter-pill { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 999px; border: none; background: var(--blue-tint); color: var(--text-primary); font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: all .3s var(--spring-bounce); }
+    .filter-pill svg { width: 18px; height: 18px; color: var(--blue-primary); flex-shrink: 0; }
+    .filter-pill.active { background: var(--blue-soft); color: var(--blue-primary); box-shadow: inset 0 0 0 1px rgba(11,87,208,.16), 0 4px 12px rgba(11,87,208,.12); }
+    .section-content { padding: 4px 16px 16px; }
+    .section-heading { font-size: 18px; font-weight: 700; letter-spacing: -.3px; margin-bottom: 14px; }
+    .games-list-wrap { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    .game-row { display: flex; align-items: center; gap: 14px; padding: 10px; border-radius: 16px; cursor: pointer; transition: all .3s var(--spring-bounce); }
+    .game-row-icon { width: 60px; height: 60px; border-radius: 15px; object-fit: cover; background: var(--blue-surface); box-shadow: 0 2px 8px rgba(0,0,0,.08); flex-shrink: 0; }
+    .game-row-info { flex: 1; min-width: 0; }
+    .game-row-title { font-size: 15.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 3px; }
+    .game-row-sub { font-size: 13px; color: var(--text-secondary); margin-bottom: 5px; }
+    .meta-badge { display: inline-flex; align-items: center; background: var(--blue-tint); color: var(--text-secondary); font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 6px; }
+    .empty-card { margin-top: 12px; padding: 52px 24px; border-radius: 24px; background: var(--blue-tint); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
+    .empty-icon-circle { width: 64px; height: 64px; border-radius: 20px; background: var(--white); color: var(--blue-primary); display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(11,87,208,.08); margin-bottom: 4px; }
+    .empty-card h3 { font-size: 18px; font-weight: 700; }
+    .empty-card p { font-size: 14px; color: var(--text-secondary); max-width: 320px; line-height: 1.5; }
+
+    .search-tab-header { position: sticky; top: 0; z-index: 40; background: rgba(255,255,255,.88); backdrop-filter: blur(22px) saturate(180%); padding: 12px 16px; display: flex; align-items: center; gap: 12px; }
+    .search-pill-trigger { flex: 1; height: 48px; border-radius: 999px; background: var(--blue-surface); border: none; padding: 0 18px; display: flex; align-items: center; gap: 12px; color: var(--text-secondary); font-size: 16px; cursor: pointer; text-align: left; transition: all .28s var(--spring-bounce); }
+    .search-pill-trigger svg { width: 20px; height: 20px; flex-shrink: 0; }
+    .category-rows { display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; }
+    .category-scroll { padding: 4px 16px; }
+    .cat-pill { display: inline-flex; align-items: center; gap: 10px; padding: 8px 18px 8px 10px; border-radius: 999px; background: var(--blue-tint); border: none; color: var(--text-primary); font-size: 14.5px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: all .3s var(--spring-bounce); }
+    .cat-pill-icon { width: 30px; height: 30px; border-radius: 10px; background: var(--white); color: var(--blue-primary); display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(11,87,208,.1); }
+
+    .search-overlay { position: fixed; inset: 0; z-index: 200; background: var(--white); width: 100%; opacity: 0; visibility: hidden; transform: translateY(18px) scale(.99); pointer-events: none; transition: opacity .34s var(--apple-glide), transform .4s var(--apple-glide), visibility .4s; display: flex; flex-direction: column; }
+    .search-overlay.open { opacity: 1; visibility: visible; transform: translateY(0) scale(1); pointer-events: auto; }
+    .search-active-bar { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--border-light); }
+    .icon-circle-btn { width: 40px; height: 40px; border-radius: 50%; border: none; background: transparent; color: var(--text-primary); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all .28s var(--spring-bounce); flex-shrink: 0; }
+    .search-active-input { flex: 1; border: none; outline: none; font-size: 17px; background: transparent; padding: 8px 4px; }
+    .search-overlay-body { flex: 1; overflow-y: auto; padding: 16px; }
+    .recent-title { font-size: 14px; font-weight: 600; color: var(--text-secondary); margin-bottom: 10px; }
+    .recent-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 8px; cursor: pointer; border-radius: 12px; transition: all .25s var(--apple-glide); }
+    .recent-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .recent-clock { width: 34px; height: 34px; border-radius: 50%; background: var(--blue-tint); color: var(--text-secondary); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+    .profile-card, .service-card, .admin-card { background: var(--blue-tint); border-radius: 24px; padding: 20px; margin-bottom: 16px; width: 100%; }
+    .profile-row { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+    .profile-avatar-lg { width: 58px; height: 58px; border-radius: 50%; background: linear-gradient(145deg, var(--blue-bright), var(--blue-primary)); color: var(--white); font-size: 22px; font-weight: 700; display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; }
+    .profile-name { font-size: 18px; font-weight: 700; }
+    .profile-subtext { font-size: 13.5px; color: var(--text-secondary); margin-top: 2px; }
+    .sub-card { background: var(--white); border-radius: 18px; padding: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; box-shadow: 0 2px 10px rgba(11,87,208,.06); }
+    .sub-card h4 { font-size: 15px; font-weight: 700; margin-bottom: 3px; }
+    .sub-card p { font-size: 13px; color: var(--text-secondary); }
+    .support-email-box { background: var(--white); border-radius: 16px; padding: 14px 16px; margin-top: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; border: 1px solid var(--border-light); }
+    .support-email-label { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-bottom: 2px; }
+    .support-email-link { font-size: 14.5px; font-weight: 700; color: var(--blue-primary); text-decoration: none; }
+
+    .blue-pill-btn { background: var(--blue-primary); color: var(--white); border: none; border-radius: 999px; padding: 10px 20px; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: all .3s var(--spring-bounce); }
+    .soft-pill-btn { background: var(--blue-surface); color: var(--blue-primary); border: none; border-radius: 999px; padding: 9px 16px; font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: all .28s var(--spring-bounce); }
+    .danger-pill-btn { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; border-radius: 999px; padding: 9px 16px; font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: all .28s var(--spring-bounce); }
+    .admin-text-btn { background: var(--blue-tint); border: none; color: var(--blue-primary); font-size: 13.5px; font-weight: 600; cursor: pointer; padding: 8px 16px; border-radius: 999px; transition: all .3s var(--spring-bounce); }
+
+    /* Chat UI (WhatsApp / Instagram Style) */
+    .chat-box { background: var(--white); border: 1px solid var(--border-light); border-radius: 20px; overflow: hidden; display: flex; flex-direction: column; height: 460px; }
+    .chat-header { padding: 12px 16px; background: var(--blue-tint); border-bottom: 1px solid var(--border-light); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .chat-messages { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; background: #f8fafd; }
+    .chat-bubble { max-width: 82%; padding: 10px 14px; border-radius: 18px; font-size: 14.5px; line-height: 1.45; word-break: break-word; position: relative; }
+    .chat-bubble.me { align-self: flex-end; background: var(--blue-primary); color: var(--white); border-bottom-right-radius: 4px; }
+    .chat-bubble.them { align-self: flex-start; background: var(--white); color: var(--text-primary); border: 1px solid var(--border-light); border-bottom-left-radius: 4px; }
+    .chat-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700; padding: 3px 9px 3px 4px; border-radius: 999px; margin-bottom: 6px; background: rgba(255,255,255,.2); }
+    .chat-bubble.them .chat-tag { background: var(--blue-tint); color: var(--blue-primary); }
+    .chat-tag img { width: 18px; height: 18px; border-radius: 50%; object-fit: cover; }
+    .chat-media { max-width: 220px; max-height: 200px; border-radius: 12px; display: block; margin-top: 6px; object-fit: cover; }
+    .chat-time { font-size: 10.5px; opacity: .72; margin-top: 4px; text-align: right; }
+    .chat-input-bar { padding: 10px; background: var(--white); border-top: 1px solid var(--border-light); display: flex; align-items: center; gap: 8px; }
+    .chat-input-bar input[type="text"] { flex: 1; height: 42px; border-radius: 999px; border: 1px solid var(--border-light); background: var(--blue-tint); padding: 0 16px; font-size: 14.5px; outline: none; }
+    .chat-attach-btn { width: 40px; height: 40px; border-radius: 50%; background: var(--blue-surface); color: var(--blue-primary); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+    .chat-attach-btn input { display: none; }
+    .chat-send-btn { width: 42px; height: 42px; border-radius: 50%; border: none; background: var(--blue-primary); color: var(--white); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: transform .25s var(--spring-bounce); }
+    .chat-send-btn:active { transform: scale(.9); }
+    .chat-thread-item { background: var(--white); border: 1px solid var(--border-light); border-radius: 16px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; cursor: pointer; transition: all .25s var(--apple-glide); }
+    .chat-thread-item:hover { border-color: var(--blue-primary); background: var(--blue-tint); }
+    .game-picker-grid { padding: 4px 2px 10px; }
+    .game-pick-chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 7px; border-radius: 999px; border: 1.5px solid var(--border-light); background: var(--white); font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+    .game-pick-chip img, .game-pick-other-icon { width: 24px; height: 24px; border-radius: 7px; object-fit: cover; flex-shrink: 0; }
+    .game-pick-other-icon { background: var(--blue-surface); color: var(--blue-primary); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+    .game-pick-chip.selected { border-color: var(--blue-primary); background: var(--blue-soft); color: var(--blue-primary); }
+
+    .detail-overlay { position: fixed; inset: 0; z-index: 250; background: var(--white); width: 100%; opacity: 0; visibility: hidden; pointer-events: none; transform: translateX(36px); transition: transform .42s var(--apple-glide), opacity .34s var(--apple-glide), visibility .42s; overflow-y: auto; padding-bottom: 36px; }
+    .detail-overlay.open { opacity: 1; visibility: visible; pointer-events: auto; transform: translateX(0); }
+    .detail-topbar { position: sticky; top: 0; background: rgba(255,255,255,.88); backdrop-filter: blur(22px); padding: 10px 16px; display: flex; align-items: center; z-index: 10; }
+    .detail-body { padding: 8px 20px 24px; max-width: 900px; margin: 0 auto; }
+    .detail-hero { display: flex; align-items: center; gap: 18px; margin-bottom: 22px; }
+    .detail-icon { width: 78px; height: 78px; border-radius: 20px; object-fit: cover; background: var(--blue-surface); box-shadow: 0 6px 18px rgba(0,0,0,.1); }
+    .detail-name { font-size: 22px; font-weight: 700; }
+    .detail-dev { font-size: 14px; font-weight: 600; color: var(--blue-primary); margin-top: 4px; }
+    .detail-cta { width: 100%; max-width: 320px; padding: 13px; border-radius: 999px; border: none; background: var(--blue-primary); color: var(--white); font-size: 15px; font-weight: 600; cursor: pointer; margin-bottom: 24px; }
+    .detail-shots { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 22px; }
+    .detail-shots img, .detail-shots video { height: 200px; border-radius: 16px; object-fit: cover; background: #000; flex-shrink: 0; }
+    .detail-about-title { font-size: 17px; font-weight: 700; margin-bottom: 8px; }
+    .detail-about-text { font-size: 14.5px; line-height: 1.6; color: var(--text-secondary); white-space: pre-wrap; }
+
+    .modal-backdrop { position: fixed; inset: 0; z-index: 600; background: rgba(15,23,42,.45); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; padding: 18px; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .32s var(--apple-glide), visibility .32s; }
+    .modal-backdrop.open { opacity: 1; visibility: visible; pointer-events: auto; }
+    .sub-modal-card { width: 100%; max-width: 440px; background: var(--white); border-radius: 28px; padding: 26px 24px; box-shadow: 0 24px 60px rgba(0,0,0,.18); max-height: 90vh; overflow-y: auto; }
+    .sub-price-tag { font-size: 34px; font-weight: 800; color: var(--blue-primary); margin: 10px 0 4px; }
+    .sub-duration-tag { font-size: 14px; font-weight: 600; color: var(--text-secondary); margin-bottom: 18px; }
+    .sub-benefits-list { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-bottom: 22px; background: var(--blue-tint); padding: 16px; border-radius: 18px; }
+    .sub-benefits-list li { display: flex; align-items: center; gap: 10px; font-size: 14.5px; font-weight: 500; }
+    .sub-check { width: 22px; height: 22px; border-radius: 50%; background: var(--blue-soft); color: var(--blue-primary); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; flex-shrink: 0; }
+
+    .admin-overlay { position: fixed; inset: 0; z-index: 700; background: var(--white); opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(20px); transition: opacity .36s var(--apple-glide), transform .4s var(--apple-glide), visibility .4s; display: flex; flex-direction: column; }
+    .admin-overlay.open { opacity: 1; visibility: visible; pointer-events: auto; transform: translateY(0); }
+    .admin-body { flex: 1; overflow-y: auto; padding: 16px; }
+    .admin-inner { max-width: 980px; margin: 0 auto; padding-bottom: 40px; }
+    .admin-tabs { padding-bottom: 12px; margin-bottom: 16px; }
+    .admin-section { display: none; animation: tabReveal .34s var(--apple-glide); }
+    .admin-section.active { display: block; }
+    .admin-card h3 { font-size: 17px; font-weight: 700; margin-bottom: 14px; }
+    .form-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 640px) { .form-grid-2 { grid-template-columns: 1fr 1fr; } }
+    .field-label { display: block; font-size: 13px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
+    .upload-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .upload-row .form-input { flex: 1; min-width: 160px; background: var(--white); }
+    .logo-live-preview { width: 48px; height: 48px; border-radius: 12px; object-fit: cover; background: var(--white); border: 1px solid var(--border-light); display: none; flex-shrink: 0; }
+    .logo-live-preview.show { display: block; }
+    .file-btn-label { display: inline-flex; align-items: center; justify-content: center; padding: 11px 16px; border-radius: 14px; background: var(--blue-soft); color: var(--blue-primary); font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .file-btn-label input { display: none; }
+    .media-preview-list { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+    .media-preview-item { position: relative; width: 110px; height: 76px; border-radius: 12px; overflow: hidden; background: #000; border: 1px solid var(--border-light); }
+    .media-preview-item img, .media-preview-item video { width: 100%; height: 100%; object-fit: cover; }
+    .media-remove-btn { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; border: none; background: rgba(220,38,38,.9); color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .admin-list-item { background: var(--white); border-radius: 18px; padding: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; border: 1px solid var(--border-light); }
+    .admin-item-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+    .admin-item-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .stat-box { background: var(--white); border: 1px solid var(--border-light); border-radius: 18px; padding: 16px; }
+    .stat-label { font-size: 12.5px; color: var(--text-secondary); font-weight: 600; }
+    .stat-value { font-size: 24px; font-weight: 800; color: var(--blue-primary); margin-top: 4px; }
+    .progress-text { font-size: 13px; font-weight: 600; color: var(--blue-primary); margin-top: 6px; display: none; }
+    .progress-text.show { display: block; }
+    .progress-text.error { color: #dc2626; }
+    .color-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .color-swatch { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--white); box-shadow: 0 2px 8px rgba(0,0,0,.16); cursor: pointer; }
+    .edit-mode-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: var(--white); border: 1px solid var(--border-light); border-radius: 16px; padding: 14px 16px; margin-bottom: 16px; }
+    .edit-fields-box.locked { opacity: .55; pointer-events: none; }
+
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; width: 100%; height: 74px; background: rgba(243,246,252,.86); backdrop-filter: blur(24px) saturate(180%); border-top: 1px solid rgba(224,227,235,.8); display: flex; justify-content: center; align-items: center; z-index: 100; padding-bottom: 4px; }
+    .bottom-nav-inner { width: 100%; max-width: 600px; display: flex; justify-content: space-around; align-items: center; }
+    .nav-btn { flex: 1; background: none; border: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; color: var(--text-secondary); font-size: 12px; font-weight: 600; transition: color .28s var(--apple-glide); }
+    .nav-pill { width: 60px; height: 32px; border-radius: 999px; display: flex; align-items: center; justify-content: center; transition: background-color .32s var(--apple-glide), transform .36s var(--spring-bounce), box-shadow .32s var(--apple-glide); }
+    .nav-btn svg { width: 22px; height: 22px; transition: transform .36s var(--spring-bounce); }
+    .nav-btn.active { color: var(--blue-primary); }
+    .nav-btn.active .nav-pill { background: var(--blue-soft); color: var(--blue-primary); transform: scale(1.04); box-shadow: 0 4px 12px rgba(11,87,208,.14); }
+    @media (hover: hover) {
+      .nav-btn:hover { color: var(--blue-primary); }
+      .nav-btn:hover .nav-pill { background: rgba(11,87,208,.1); transform: translateY(-2px) scale(1.08); }
+      .filter-pill:hover, .cat-pill:hover, .game-row:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(11,87,208,.1); }
+      .blue-pill-btn:hover, .auth-submit-btn:hover:not(:disabled) { background: var(--blue-bright); transform: translateY(-2px); box-shadow: 0 8px 20px rgba(11,87,208,.26); }
+    }
+    .nav-btn:active .nav-pill, .blue-pill-btn:active, .filter-pill:active, .cat-pill:active { transform: scale(.92); }
+    @media (min-width: 768px) {
+      .top-header, .search-tab-header, .chips-scroll, .section-content, .category-scroll, .search-active-bar, .search-overlay-body, .detail-topbar, .admin-body { padding-left: 36px; padding-right: 36px; }
+      .games-list-wrap { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="splash-screen">
+    <img src="logo.png" alt="UF Games Logo" class="splash-logo-img site-logo-img">
+    <div class="splash-title site-name-styled">UF <span>Games</span></div>
+  </div>
+
+  <div id="auth-screen">
+    <div class="auth-card">
+      <div id="user-login-view" class="auth-panel active">
+        <div class="auth-brand">
+          <img src="logo.png" alt="UF Games Logo" class="auth-logo-img site-logo-img">
+          <h1 class="auth-heading">Welcome to <span class="site-name-plain">UF Games</span></h1>
+          <p class="auth-sub">Sign in to continue</p>
+        </div>
+        <div id="auth-error" class="auth-error"></div>
+        <form class="auth-form" id="user-login-form">
+          <input type="email" id="login-email" class="auth-input" placeholder="Email" autocomplete="email" required>
+          <input type="password" id="login-password" class="auth-input" placeholder="Password" autocomplete="current-password" required>
+          <button type="submit" id="email-submit-btn" class="auth-submit-btn">Submit</button>
+        </form>
+        <div class="auth-divider">or</div>
+        <button type="button" class="google-btn" id="google-login-btn">
+          <svg width="20" height="20" viewBox="0 0 48 48">
+            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+          </svg>
+          <span>Sign in with Google</span>
+        </button>
+        <div class="auth-admin-row">
+          <button type="button" class="admin-text-btn" id="open-admin-login-btn">Admin</button>
+        </div>
+      </div>
+
+      <div id="admin-login-view" class="auth-panel">
+        <div class="auth-back-row">
+          <button type="button" class="icon-circle-btn" id="admin-login-back-btn" aria-label="Back">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+        </div>
+        <div class="auth-brand">
+          <img src="logo.png" alt="UF Games Logo" class="auth-logo-img site-logo-img">
+          <h1 class="auth-heading">Admin <span>Login</span></h1>
+          <p class="auth-sub">Enter admin credentials</p>
+        </div>
+        <div id="admin-auth-error" class="auth-error"></div>
+        <form class="auth-form" id="admin-login-form">
+          <input type="text" id="admin-username" class="auth-input" placeholder="Username" required>
+          <input type="password" id="admin-password" class="auth-input" placeholder="Password" required>
+          <button type="submit" class="auth-submit-btn">Submit</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell" id="app-shell">
+    <section id="view-games" class="tab-view active">
+      <header class="top-header">
+        <div class="brand-group">
+          <img src="logo.png" alt="UF Games Logo" class="brand-logo-img site-logo-img">
+          <div class="brand-text site-name-styled">UF <span>Games</span></div>
+        </div>
+        <div class="header-actions">
+          <button class="avatar-btn" data-jump-you aria-label="Profile">U</button>
+        </div>
+      </header>
+      <div class="chips-scroll">
+        <button class="filter-pill active" data-filter="latest">Latest</button>
+        <button class="filter-pill" data-filter="popular">Popular</button>
+        <button class="filter-pill" data-filter="oldest">Oldest</button>
+      </div>
+      <div class="section-content"><div id="games-container"></div></div>
+    </section>
+
+    <section id="view-search" class="tab-view">
+      <div class="search-tab-header">
+        <button class="search-pill-trigger" id="open-search-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span id="search-placeholder-text">Search UF Games</span>
+        </button>
+        <button class="avatar-btn" data-jump-you aria-label="Profile">U</button>
+      </div>
+      <div class="section-content" style="padding-bottom:6px;"><div class="section-heading">What are you looking for?</div></div>
+      <div class="category-rows">
+        <div class="category-scroll">
+          <button class="cat-pill" data-cat="Shooting"><span class="cat-pill-icon">🎯</span><span>Shooting games</span></button>
+          <button class="cat-pill" data-cat="Racing"><span class="cat-pill-icon">🏎️</span><span>Racing games</span></button>
+          <button class="cat-pill" data-cat="Action"><span class="cat-pill-icon">⚡</span><span>Action games</span></button>
+        </div>
+        <div class="category-scroll">
+          <button class="cat-pill" data-cat="Simulation"><span class="cat-pill-icon">🎮</span><span>Simulation games</span></button>
+          <button class="cat-pill" data-cat="Adventure"><span class="cat-pill-icon">🧭</span><span>Adventure games</span></button>
+          <button class="cat-pill" data-cat="Arcade"><span class="cat-pill-icon">🕹️</span><span>Arcade games</span></button>
+        </div>
+      </div>
+      <div class="section-content">
+        <div class="section-heading">All Games</div>
+        <div id="search-browse-list"></div>
+      </div>
+    </section>
+
+    <section id="view-you" class="tab-view">
+      <header class="top-header">
+        <div class="brand-group">
+          <button class="icon-circle-btn" id="you-back-btn" aria-label="Back">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <div class="brand-text">You</div>
+        </div>
+        <div class="header-actions">
+          <button class="admin-text-btn" id="admin-btn">Admin</button>
+        </div>
+      </header>
+
+      <div class="section-content" style="padding-top:16px;">
+        <div class="profile-card">
+          <div class="profile-row">
+            <div class="profile-avatar-lg" id="profile-avatar-letter">U</div>
+            <div>
+              <div class="profile-name" id="profile-name">Guest User</div>
+              <div class="profile-subtext" id="profile-email-text">UF Games Account</div>
+            </div>
+          </div>
+          <div class="sub-card">
+            <div>
+              <h4 id="you-sub-title">No Active Subscription</h4>
+              <p id="you-sub-desc">Unlock all games</p>
+            </div>
+            <button class="blue-pill-btn" id="you-sub-btn">Buy Now</button>
+          </div>
+          <button class="logout-btn" id="logout-btn">Logout</button>
+        </div>
+
+        <div class="service-card">
+          <h3 style="margin-bottom:4px;">Service & Support Chat</h3>
+          <p style="font-size:13.5px; color:var(--text-secondary); margin-bottom:10px;">Select a game or "Other" and chat directly with Admin. Send text, photos, or videos.</p>
+          <div class="game-picker-grid" id="user-chat-game-picker"></div>
+
+          <div class="chat-box">
+            <div class="chat-header">
+              <div style="font-size:14.5px; font-weight:700;">Admin Support</div>
+              <span style="font-size:12px; color:var(--blue-primary); font-weight:600;">Live Chat</span>
+            </div>
+            <div class="chat-messages" id="user-chat-messages"></div>
+            <div id="user-chat-upload-status" class="progress-text" style="padding:0 12px 6px;"></div>
+            <form class="chat-input-bar" id="user-chat-form">
+              <label class="chat-attach-btn" title="Send Photo or Video">
+                📎
+                <input type="file" id="user-chat-file" accept="image/*,video/*">
+              </label>
+              <input type="text" id="user-chat-input" placeholder="Message Admin..." autocomplete="off">
+              <button type="submit" class="chat-send-btn" aria-label="Send">➤</button>
+            </form>
+          </div>
+
+          <div id="user-feedback-success" class="auth-success">
+            Thanks for your feedback! We will forward your message to the admin soon.
+          </div>
+
+          <div class="support-email-box">
+            <div>
+              <div class="support-email-label">Support Email</div>
+              <a href="mailto:ufgamesofficial@gmail.com" class="support-email-link">ufgamesofficial@gmail.com</a>
+            </div>
+            <button type="button" class="soft-pill-btn" id="copy-email-btn">Copy Email</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="search-overlay" id="search-overlay">
+    <div class="search-active-bar">
+      <button class="icon-circle-btn" id="close-search-btn" aria-label="Back">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
+      <input type="text" class="search-active-input" id="search-input" placeholder="Search UF Games" autocomplete="off">
+      <button class="icon-circle-btn" id="clear-search-btn" style="display:none;" aria-label="Clear">✕</button>
+    </div>
+    <div class="search-overlay-body" id="search-overlay-body"></div>
+  </div>
+
+  <div class="detail-overlay" id="detail-overlay">
+    <div class="detail-topbar">
+      <button class="icon-circle-btn" id="close-detail-btn" aria-label="Back">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
+    </div>
+    <div class="detail-body">
+      <div class="detail-hero">
+        <img id="detail-icon" class="detail-icon" src="" alt="Game Logo">
+        <div>
+          <div id="detail-name" class="detail-name"></div>
+          <div class="detail-dev site-name-plain">UF Games</div>
+        </div>
+      </div>
+      <button id="detail-cta" class="detail-cta"></button>
+      <div id="detail-shots" class="detail-shots"></div>
+      <div class="detail-about-title">About this game</div>
+      <p id="detail-about-text" class="detail-about-text"></p>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="subscription-modal">
+    <div class="sub-modal-card">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+        <h2 style="font-size:20px; font-weight:700;">All-Access Subscription</h2>
+        <button class="icon-circle-btn" id="close-sub-modal-btn">✕</button>
+      </div>
+      <p style="font-size:13.5px; color:var(--text-secondary);">One subscription unlocks every game on <span class="site-name-plain">UF Games</span>.</p>
+      <div class="sub-price-tag" id="modal-sub-price">₹99</div>
+      <div class="sub-duration-tag" id="modal-sub-days">Valid for 30 Days</div>
+      <ul class="sub-benefits-list" id="modal-sub-benefits"></ul>
+      <button class="auth-submit-btn" id="confirm-dummy-pay-btn">Proceed to Pay (Demo)</button>
+      <p style="font-size:12px; color:var(--text-muted); text-align:center; margin-top:10px;">Demo mode active — payment gateway will be connected in the next step.</p>
+    </div>
+  </div>
+
+  <div class="admin-overlay" id="admin-panel-overlay">
+    <header class="top-header">
+      <div class="brand-group">
+        <button class="icon-circle-btn" id="close-admin-panel-btn" aria-label="Back">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <div class="brand-text">Admin <span>Panel</span></div>
+      </div>
+      <div class="header-actions">
+        <button class="danger-pill-btn" id="admin-logout-btn">Admin Logout</button>
+      </div>
+    </header>
+
+    <div class="admin-body">
+      <div class="admin-inner">
+        <div class="admin-tabs">
+          <button class="filter-pill active" data-admin-tab="games">Games</button>
+          <button class="filter-pill" data-admin-tab="subscription">Subscription</button>
+          <button class="filter-pill" data-admin-tab="reports">Reports</button>
+          <button class="filter-pill" data-admin-tab="service">Service Chat</button>
+          <button class="filter-pill" data-admin-tab="site">Site & Theme</button>
+        </div>
+
+        <section id="admin-tab-games" class="admin-section active">
+          <div class="admin-card">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
+              <h3 id="admin-game-form-title" style="margin-bottom:0;">Upload New Game</h3>
+              <button type="button" class="soft-pill-btn" id="cancel-edit-game-btn" style="display:none;">Cancel Edit</button>
+            </div>
+            <form id="admin-game-form" class="form-grid">
+              <input type="hidden" id="edit-game-id">
+              <div class="form-grid form-grid-2">
+                <div>
+                  <label class="field-label">Game Name</label>
+                  <input type="text" id="game-name-input" class="form-input" style="background:#fff;" placeholder="e.g. Cyber Drift" required>
+                </div>
+                <div>
+                  <label class="field-label">Category</label>
+                  <select id="game-cat-input" class="form-select" style="background:#fff;">
+                    <option value="Action">Action</option>
+                    <option value="Shooting">Shooting</option>
+                    <option value="Racing">Racing</option>
+                    <option value="Simulation">Simulation</option>
+                    <option value="Adventure">Adventure</option>
+                    <option value="Arcade">Arcade</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-grid form-grid-2">
+                <div>
+                  <label class="field-label">Game Size</label>
+                  <input type="text" id="game-size-input" class="form-input" style="background:#fff;" placeholder="e.g. 85 MB">
+                </div>
+                <div>
+                  <label class="field-label">Game Logo (Upload or URL)</label>
+                  <div class="upload-row">
+                    <img id="game-logo-preview" class="logo-live-preview" src="" alt="Logo">
+                    <input type="text" id="game-logo-input" class="form-input" placeholder="Paste logo URL or upload">
+                    <label class="file-btn-label">Upload<input type="file" id="game-logo-file" accept="image/*"></label>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label class="field-label">Game APK (Upload .apk or Paste Google Drive / Direct Link)</label>
+                <div class="upload-row">
+                  <input type="text" id="game-apk-input" class="form-input" placeholder="Paste direct APK / Google Drive link or upload .apk">
+                  <label class="file-btn-label">Upload APK<input type="file" id="game-apk-file" accept=".apk,application/vnd.android.package-archive"></label>
+                </div>
+                <div id="apk-upload-progress" class="progress-text"></div>
+              </div>
+
+              <div>
+                <label class="field-label">Gameplay Photos & Videos (Add as many as you want)</label>
+                <div class="upload-row">
+                  <input type="text" id="game-media-url-input" class="form-input" placeholder="Paste photo or video URL">
+                  <button type="button" class="soft-pill-btn" id="add-media-url-btn">Add URL</button>
+                  <label class="file-btn-label">Upload Photos/Videos<input type="file" id="game-media-files" accept="image/*,video/*" multiple></label>
+                </div>
+                <div id="media-upload-progress" class="progress-text"></div>
+                <div id="admin-media-preview" class="media-preview-list"></div>
+              </div>
+
+              <div>
+                <label class="field-label">Description</label>
+                <textarea id="game-desc-input" class="form-textarea" style="background:#fff;" placeholder="Write about this game..." required></textarea>
+              </div>
+              <button type="submit" id="save-game-btn" class="auth-submit-btn">Upload Game</button>
+            </form>
+          </div>
+
+          <div class="admin-card">
+            <h3>Uploaded Games (Free Admin Download & Edit)</h3>
+            <div id="admin-games-list"></div>
+          </div>
+        </section>
+
+        <section id="admin-tab-subscription" class="admin-section">
+          <div class="admin-card">
+            <h3>Subscription Plan Settings</h3>
+            <form id="admin-sub-form" class="form-grid">
+              <div class="form-grid form-grid-2">
+                <div>
+                  <label class="field-label">Subscription Price (₹)</label>
+                  <input type="number" id="sub-price-input" class="form-input" style="background:#fff;" min="0" required>
+                </div>
+                <div>
+                  <label class="field-label">Validity Limit (Days)</label>
+                  <input type="number" id="sub-days-input" class="form-input" style="background:#fff;" min="1" required>
+                </div>
+              </div>
+              <div>
+                <label class="field-label">Subscription Benefits (One per line)</label>
+                <textarea id="sub-benefits-input" class="form-textarea" style="background:#fff;"></textarea>
+              </div>
+              <button type="submit" class="auth-submit-btn">Save Subscription Settings</button>
+            </form>
+            <div id="sub-save-success" class="auth-success">Subscription settings saved!</div>
+          </div>
+        </section>
+
+        <section id="admin-tab-reports" class="admin-section">
+          <div class="stat-row">
+            <div class="stat-box"><div class="stat-label">Total Subscriptions</div><div class="stat-value" id="report-total-count">0</div></div>
+            <div class="stat-box"><div class="stat-label">Active Subscribers</div><div class="stat-value" id="report-active-count">0</div></div>
+            <div class="stat-box"><div class="stat-label">Total Revenue</div><div class="stat-value" id="report-total-revenue">₹0</div></div>
+          </div>
+          <div class="admin-card">
+            <h3>Subscription Purchase Report</h3>
+            <div id="admin-reports-list"></div>
+          </div>
+        </section>
+
+        <section id="admin-tab-service" class="admin-section">
+          <div class="admin-card" id="admin-chat-list-card">
+            <h3>User Support Chats</h3>
+            <div id="admin-chat-threads"></div>
+          </div>
+
+          <div class="admin-card" id="admin-chat-room-card" style="display:none;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <button type="button" class="soft-pill-btn" id="admin-chat-back-btn">← Back</button>
+                <div>
+                  <div id="admin-chat-user-name" style="font-size:15.5px; font-weight:700;"></div>
+                  <div id="admin-chat-user-email" style="font-size:12px; color:var(--text-secondary);"></div>
+                </div>
+              </div>
+            </div>
+            <div class="chat-box">
+              <div class="chat-messages" id="admin-chat-messages"></div>
+              <div id="admin-chat-upload-status" class="progress-text" style="padding:0 12px 6px;"></div>
+              <form class="chat-input-bar" id="admin-chat-form">
+                <label class="chat-attach-btn" title="Send Photo or Video">
+                  📎
+                  <input type="file" id="admin-chat-file" accept="image/*,video/*">
+                </label>
+                <input type="text" id="admin-chat-input" placeholder="Reply to user..." autocomplete="off">
+                <button type="submit" class="chat-send-btn" aria-label="Send">➤</button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <section id="admin-tab-site" class="admin-section">
+          <div class="admin-card">
+            <div class="edit-mode-banner">
+              <div>
+                <div style="font-size:16px; font-weight:700;">Website Edit Mode</div>
+                <div style="font-size:13px; color:var(--text-secondary);">Turn on Edit Mode to change website name, logo, and theme color.</div>
+              </div>
+              <button type="button" class="blue-pill-btn" id="toggle-edit-mode-btn">Enable Edit Mode</button>
+            </div>
+            <form id="admin-site-form" class="form-grid edit-fields-box locked">
+              <div>
+                <label class="field-label">Website Name</label>
+                <input type="text" id="site-name-input" class="form-input" style="background:#fff;" required>
+              </div>
+              <div>
+                <label class="field-label">Website Logo (Upload or URL)</label>
+                <div class="upload-row">
+                  <img id="site-logo-preview" class="logo-live-preview" src="" alt="Site Logo">
+                  <input type="text" id="site-logo-input" class="form-input" placeholder="logo.png">
+                  <label class="file-btn-label">Upload Logo<input type="file" id="site-logo-file" accept="image/*"></label>
+                </div>
+              </div>
+              <div>
+                <label class="field-label">Theme Primary Color</label>
+                <div class="color-row">
+                  <input type="color" id="site-color-input" value="#0b57d0" style="width:52px; height:40px; border:none; background:none; cursor:pointer;">
+                  <button type="button" class="color-swatch" data-color="#0b57d0" style="background:#0b57d0;"></button>
+                  <button type="button" class="color-swatch" data-color="#2563eb" style="background:#2563eb;"></button>
+                  <button type="button" class="color-swatch" data-color="#0f766e" style="background:#0f766e;"></button>
+                  <button type="button" class="color-swatch" data-color="#7c3aed" style="background:#7c3aed;"></button>
+                  <button type="button" class="color-swatch" data-color="#e11d48" style="background:#e11d48;"></button>
+                  <button type="button" class="color-swatch" data-color="#d97706" style="background:#d97706;"></button>
+                </div>
+              </div>
+              <button type="submit" class="auth-submit-btn">Save Site & Theme</button>
+            </form>
+            <div id="site-save-success" class="auth-success">Website branding & theme updated!</div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <button class="nav-btn active" data-tab="games">
+        <div class="nav-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><line x1="6" y1="11" x2="10" y2="11"/><line x1="8" y1="9" x2="8" y2="13"/><line x1="15" y1="12" x2="15.01" y2="12"/><line x1="18" y1="10" x2="18.01" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"/></svg></div>
+        <span>Games</span>
+      </button>
+      <button class="nav-btn" data-tab="search">
+        <div class="nav-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></div>
+        <span>Search</span>
+      </button>
+      <button class="nav-btn" data-tab="you">
+        <div class="nav-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+        <span>You</span>
+      </button>
+    </div>
+  </nav>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+    import { getDatabase, ref, set, push, update, remove, onValue } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+    import { getStorage, ref as storageRef, uploadBytesResumable, getDownloadURL } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-storage.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA1ORpFOw2jTELy1fUBkZmtYeHguCB3cHM",
+      authDomain: "uf-games-official.firebaseapp.com",
+      projectId: "uf-games-official",
+      databaseURL: "https://uf-games-official-default-rtdb.firebaseio.com",
+      storageBucket: "uf-games-official.firebasestorage.app",
+      messagingSenderId: "851520418236",
+      appId: "1:851520418236:web:c5b8ed723b2dff3656fbb9",
+      measurementId: "G-ZJLF0F3ZCD"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+    const storage = getStorage(app);
+    const googleProvider = new GoogleAuthProvider();
+
+    const ADMIN_USER = "Jakistic Gaming";
+    const ADMIN_PASS = "96537 08543";
+
+    const safeGet = (k, f) => { try { const v = localStorage.getItem(k); return v !== null ? v : f; } catch { return f; } };
+    const safeSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+    const safeRemove = (k) => { try { localStorage.removeItem(k); } catch {} };
+
+    let games = [], reports = [], allChats = {};
+    let siteSettings = { name: "UF Games", logo: "logo.png", color: "#0b57d0" };
+    let subConfig = { price: 99, days: 30, benefits: ["Unlock all games with a single subscription", "Direct high-speed APK downloads", "Access to all future updates"] };
+    let userSubscription = null;
+    let isAdminSession = safeGet("uf_admin_logged_in", "false") === "true";
+    let editModeEnabled = false, currentFilter = "latest", openedAdminFromApp = false, splashDone = false, authChecked = false;
+    let currentUser = null, activeDetailGame = null, activeAdminChatUid = null;
+    let selectedChatGame = { id: "other", name: "Other", logo: "" };
+    let draftMediaList = [], recentSearches = [];
+    try { recentSearches = JSON.parse(safeGet("uf_recent_searches", "[]")); if (!Array.isArray(recentSearches)) recentSearches = []; } catch { recentSearches = []; }
+
+    const $ = (id) => document.getElementById(id);
+    const splashEl = $("splash-screen"), authScreenEl = $("auth-screen"), appShellEl = $("app-shell");
+    const adminOverlayEl = $("admin-panel-overlay"), detailOverlayEl = $("detail-overlay"), subModalEl = $("subscription-modal");
+    const searchOverlayEl = $("search-overlay"), searchInputEl = $("search-input");
+
+    function updateLogoPreview(imgEl, src) {
+      if (src && src.trim()) { imgEl.src = src.trim(); imgEl.classList.add("show"); }
+      else { imgEl.src = ""; imgEl.classList.remove("show"); }
+    }
+
+    function normalizeDownloadUrl(url) {
+      if (!url) return "";
+      const driveMatch = url.match(/drive\.google\.com\/file\/d\/([^/]+)/);
+      if (driveMatch && driveMatch[1]) {
+        return `https://drive.google.com/uc?export=download&id=${driveMatch[1]}`;
+      }
+      return url;
+    }
+
+    function triggerDirectDownload(url, gameName) {
+      if (!url) { alert("APK file is not available for this game yet."); return; }
+      const finalUrl = normalizeDownloadUrl(url);
+      const a = document.createElement("a");
+      a.href = finalUrl;
+      a.download = `${(gameName || "game").replace(/[^a-z0-9]/gi, "_")}.apk`;
+      if (!finalUrl.startsWith("data:")) { a.target = "_blank"; a.rel = "noopener noreferrer"; }
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    function mixWithWhite(hex, ratio) {
+      const c = hex.replace("#", "");
+      const n = parseInt(c.length === 3 ? c.split("").map(x => x + x).join("") : c, 16);
+      const r = Math.round(((n >> 16) & 255) + (255 - ((n >> 16) & 255)) * ratio);
+      const g = Math.round(((n >> 8) & 255) + (255 - ((n >> 8) & 255)) * ratio);
+      const b = Math.round((n & 255) + (255 - (n & 255)) * ratio);
+      return `rgb(${r},${g},${b})`;
+    }
+
+    function applySiteSettings(s) {
+      siteSettings = { name: s.name || "UF Games", logo: s.logo || "logo.png", color: s.color || "#0b57d0" };
+      const r = document.documentElement;
+      r.style.setProperty("--blue-primary", siteSettings.color);
+      r.style.setProperty("--blue-bright", mixWithWhite(siteSettings.color, .14));
+      r.style.setProperty("--blue-soft", mixWithWhite(siteSettings.color, .82));
+      r.style.setProperty("--blue-surface", mixWithWhite(siteSettings.color, .91));
+      r.style.setProperty("--blue-tint", mixWithWhite(siteSettings.color, .95));
+      $("page-title").textContent = siteSettings.name;
+      $("page-favicon").href = siteSettings.logo;
+      document.querySelectorAll(".site-logo-img").forEach(i => i.src = siteSettings.logo);
+      const parts = siteSettings.name.trim().split(" "), first = parts.shift() || "UF", rest = parts.join(" ");
+      document.querySelectorAll(".site-name-styled").forEach(el => el.innerHTML = rest ? `${first} <span>${rest}</span>` : `<span>${first}</span>`);
+      document.querySelectorAll(".site-name-plain").forEach(el => el.textContent = siteSettings.name);
+      $("search-placeholder-text").textContent = `Search ${siteSettings.name}`;
+      searchInputEl.placeholder = `Search ${siteSettings.name}`;
+      $("site-name-input").value = siteSettings.name;
+      $("site-logo-input").value = siteSettings.logo;
+      $("site-color-input").value = siteSettings.color;
+      updateLogoPreview($("site-logo-preview"), siteSettings.logo);
+    }
+
+    const hasActiveSub = () => isAdminSession || (userSubscription && userSubscription.expiresAt > Date.now());
+    const fmtDate = (ts) => ts ? new Date(ts).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "-";
+    const fmtTime = (ts) => ts ? new Date(ts).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) : "";
+
+    function updateSubUI() {
+      if (hasActiveSub()) {
+        $("you-sub-title").textContent = "Subscription Active";
+        $("you-sub-desc").textContent = isAdminSession ? "Admin Free Access Active" : `All games unlocked till ${fmtDate(userSubscription.expiresAt)}`;
+        $("you-sub-btn").textContent = "Active";
+      } else {
+        $("you-sub-title").textContent = "No Active Subscription";
+        $("you-sub-desc").textContent = `Unlock all games • ₹${subConfig.price} for ${subConfig.days} days`;
+        $("you-sub-btn").textContent = "Buy Now";
+      }
+      if (activeDetailGame && detailOverlayEl.classList.contains("open")) openDetail(activeDetailGame);
+    }
+
+    function openSubModal() {
+      $("modal-sub-price").textContent = `₹${subConfig.price}`;
+      $("modal-sub-days").textContent = `Valid for ${subConfig.days} Days`;
+      $("modal-sub-benefits").innerHTML = (subConfig.benefits || []).map(b => `<li><span class="sub-check">✓</span><span>${b}</span></li>`).join("");
+      subModalEl.classList.add("open");
+    }
+
+    function updateProfileUI(user) {
+      const avatars = document.querySelectorAll(".avatar-btn");
+      if (user) {
+        const name = user.displayName || (user.email ? user.email.split("@")[0] : "User");
+        const letter = name.charAt(0).toUpperCase();
+        $("profile-name").textContent = name;
+        $("profile-email-text").textContent = user.email || `${siteSettings.name} Account`;
+        if (user.photoURL) {
+          $("profile-avatar-letter").innerHTML = `<img src="${user.photoURL}" alt="${name}">`;
+          avatars.forEach(b => b.innerHTML = `<img src="${user.photoURL}" alt="${name}">`);
+        } else {
+          $("profile-avatar-letter").textContent = letter;
+          avatars.forEach(b => b.textContent = letter);
+        }
+      } else {
+        $("profile-name").textContent = "Guest User";
+        $("profile-email-text").textContent = `${siteSettings.name} Account`;
+        $("profile-avatar-letter").textContent = "U";
+        avatars.forEach(b => b.textContent = "U");
+      }
+    }
+
+    function showAuthPanel(p) {
+      $("auth-error").classList.remove("show");
+      $("admin-auth-error").classList.remove("show");
+      $("user-login-view").classList.toggle("active", p === "user");
+      $("admin-login-view").classList.toggle("active", p === "admin");
+    }
+
+    function syncScreenState() {
+      if (!splashDone || !authChecked) return;
+      splashEl.classList.add("hide");
+      if (currentUser) {
+        updateProfileUI(currentUser);
+        if (!openedAdminFromApp) authScreenEl.classList.remove("show");
+        appShellEl.classList.add("ready");
+      } else {
+        updateProfileUI(null);
+        userSubscription = null;
+        updateSubUI();
+        if (!adminOverlayEl.classList.contains("open")) {
+          openedAdminFromApp = false;
+          showAuthPanel("user");
+          appShellEl.classList.remove("ready");
+          authScreenEl.classList.add("show");
+        }
+      }
+    }
+
+    setTimeout(() => { splashDone = true; syncScreenState(); }, 1300);
+
+    let subUnsub = null, userChatUnsub = null;
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      authChecked = true;
+      if (subUnsub) { subUnsub(); subUnsub = null; }
+      if (userChatUnsub) { userChatUnsub(); userChatUnsub = null; }
+      if (user) {
+        subUnsub = onValue(ref(db, `subscriptions/${user.uid}`), snap => { userSubscription = snap.val(); updateSubUI(); });
+        userChatUnsub = onValue(ref(db, `chats/${user.uid}/messages`), snap => renderChatMessages($("user-chat-messages"), snap.val(), "user"));
+      } else {
+        $("user-chat-messages").innerHTML = "";
+      }
+      syncScreenState();
+    });
+
+    onValue(ref(db, "settings"), snap => { if (snap.val()) applySiteSettings(snap.val()); });
+    onValue(ref(db, "subscriptionConfig"), snap => {
+      const d = snap.val();
+      if (d) subConfig = { price: Number(d.price ?? 99), days: Number(d.days ?? 30), benefits: Array.isArray(d.benefits) ? d.benefits : subConfig.benefits };
+      $("sub-price-input").value = subConfig.price;
+      $("sub-days-input").value = subConfig.days;
+      $("sub-benefits-input").value = (subConfig.benefits || []).join("\n");
+      updateSubUI();
+    });
+    onValue(ref(db, "games"), snap => {
+      const d = snap.val();
+      games = d ? Object.entries(d).map(([id, item]) => ({ id, ...item })) : [];
+      renderGamesTab(); renderSearchBrowse(); renderUserChatGamePicker(); renderAdminGamesList();
+    });
+    onValue(ref(db, "reports"), snap => {
+      const d = snap.val();
+      reports = d ? Object.entries(d).map(([id, item]) => ({ id, ...item })).sort((a, b) => (b.purchasedAt || 0) - (a.purchasedAt || 0)) : [];
+      renderAdminReports();
+    });
+    onValue(ref(db, "chats"), snap => {
+      allChats = snap.val() || {};
+      renderAdminChatThreads();
+      if (activeAdminChatUid && allChats[activeAdminChatUid]) {
+        renderChatMessages($("admin-chat-messages"), allChats[activeAdminChatUid].messages, "admin");
+      }
+    });
+
+    function showAuthErr(msg) { $("auth-error").textContent = msg; $("auth-error").classList.add("show"); }
+
+    $("user-login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("auth-error").classList.remove("show");
+      const email = $("login-email").value.trim(), pass = $("login-password").value;
+      if (pass.length < 6) { showAuthErr("Password must be at least 6 characters."); return; }
+      const btn = $("email-submit-btn");
+      btn.disabled = true; btn.textContent = "Please wait...";
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+        $("login-password").value = ""; switchTab("games");
+      } catch (err) {
+        if (err.code === "auth/user-not-found" || err.code === "auth/invalid-credential") {
+          try {
+            await createUserWithEmailAndPassword(auth, email, pass);
+            $("login-password").value = ""; switchTab("games");
+          } catch (ce) {
+            showAuthErr(ce.code === "auth/email-already-in-use" ? "Incorrect password. Please try again." : ce.message);
+          }
+        } else { showAuthErr(err.message); }
+      } finally { btn.disabled = false; btn.textContent = "Submit"; }
+    });
+
+    $("google-login-btn").addEventListener("click", async () => {
+      $("auth-error").classList.remove("show");
+      $("google-login-btn").disabled = true;
+      try { await signInWithPopup(auth, googleProvider); switchTab("games"); }
+      catch (err) { showAuthErr(err.code === "auth/popup-closed-by-user" ? "Google sign-in cancelled." : err.message); }
+      finally { $("google-login-btn").disabled = false; }
+    });
+
+    $("open-admin-login-btn").addEventListener("click", () => {
+      if (isAdminSession) { authScreenEl.classList.remove("show"); adminOverlayEl.classList.add("open"); }
+      else { openedAdminFromApp = false; showAuthPanel("admin"); }
+    });
+    $("admin-login-back-btn").addEventListener("click", () => {
+      if (openedAdminFromApp) { openedAdminFromApp = false; authScreenEl.classList.remove("show"); }
+      else showAuthPanel("user");
+    });
+    $("admin-login-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const u = $("admin-username").value.trim(), p = $("admin-password").value.trim();
+      if (u === ADMIN_USER && p === ADMIN_PASS) {
+        isAdminSession = true; safeSet("uf_admin_logged_in", "true");
+        $("admin-password").value = ""; authScreenEl.classList.remove("show");
+        adminOverlayEl.classList.add("open"); updateSubUI();
+      } else {
+        $("admin-auth-error").textContent = "Invalid admin username or password.";
+        $("admin-auth-error").classList.add("show");
+      }
+    });
+
+    function closeAdminPanel() {
+      adminOverlayEl.classList.remove("open");
+      if (!currentUser) { showAuthPanel("user"); authScreenEl.classList.add("show"); }
+    }
+    $("close-admin-panel-btn").addEventListener("click", closeAdminPanel);
+    $("admin-logout-btn").addEventListener("click", () => { isAdminSession = false; safeRemove("uf_admin_logged_in"); updateSubUI(); closeAdminPanel(); });
+    $("logout-btn").addEventListener("click", () => signOut(auth));
+
+    $("close-sub-modal-btn").addEventListener("click", () => subModalEl.classList.remove("open"));
+    $("confirm-dummy-pay-btn").addEventListener("click", async () => {
+      if (!currentUser) return;
+      const now = Date.now(), expiresAt = now + (subConfig.days || 30) * 86400000;
+      const rec = { uid: currentUser.uid, name: currentUser.displayName || currentUser.email.split("@")[0], email: currentUser.email || "", price: subConfig.price, days: subConfig.days, purchasedAt: now, expiresAt };
+      await set(ref(db, `subscriptions/${currentUser.uid}`), rec);
+      await push(ref(db, "reports"), rec);
+      subModalEl.classList.remove("open");
+      alert("Subscription activated! All games are now unlocked.");
+    });
+
+    function compressImage(file, maxSize = 512, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => resolve(reader.result);
+          img.onload = () => {
+            let { width: w, height: h } = img;
+            if (w > maxSize || h > maxSize) {
+              if (w > h) { h = Math.round((h * maxSize) / w); w = maxSize; }
+              else { w = Math.round((w * maxSize) / h); h = maxSize; }
+            }
+            const c = document.createElement("canvas"); c.width = w; c.height = h;
+            c.getContext("2d").drawImage(img, 0, 0, w, h);
+            resolve(c.toDataURL(file.type === "image/png" ? "image/png" : "image/jpeg", quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function readAsDataURL(file) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = reject; r.readAsDataURL(file);
+      });
+    }
+
+    function uploadToStorage(file, folder, progressEl) {
+      return new Promise((resolve, reject) => {
+        const sRef = storageRef(storage, `${folder}/${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`);
+        const task = uploadBytesResumable(sRef, file);
+        let started = false;
+        if (progressEl) { progressEl.classList.remove("error"); progressEl.classList.add("show"); progressEl.textContent = "Uploading 0%..."; }
+        const timer = setTimeout(() => {
+          if (!started) { task.cancel(); reject(new Error("stalled")); }
+        }, 4500);
+        task.on("state_changed",
+          snap => {
+            if (snap.bytesTransferred > 0) { started = true; clearTimeout(timer); }
+            if (progressEl) progressEl.textContent = `Uploading ${Math.round((snap.bytesTransferred / snap.totalBytes) * 100)}%...`;
+          },
+          err => { clearTimeout(timer); reject(err); },
+          async () => {
+            clearTimeout(timer);
+            const url = await getDownloadURL(task.snapshot.ref);
+            if (progressEl) { progressEl.textContent = "Upload complete!"; setTimeout(() => progressEl.classList.remove("show"), 2000); }
+            resolve(url);
+          }
+        );
+      });
+    }
+
+    /* Smart APK Upload: Firebase Storage first -> Realtime DB fallback (<= 8MB) -> Direct Link guidance */
+    $("game-apk-file").addEventListener("change", async (e) => {
+      const file = e.target.files[0]; if (!file) return;
+      const prog = $("apk-upload-progress");
+      if (!$("game-size-input").value.trim()) $("game-size-input").value = `${(file.size / (1024 * 1024)).toFixed(1)} MB`;
+      try {
+        const url = await uploadToStorage(file, "apks", prog);
+        $("game-apk-input").value = url;
+      } catch {
+        if (file.size <= 8 * 1024 * 1024) {
+          prog.classList.remove("error"); prog.classList.add("show"); prog.textContent = "Saving APK directly...";
+          const dataUrl = await readAsDataURL(file);
+          $("game-apk-input").value = dataUrl;
+          prog.textContent = "APK ready! Click Upload Game to save.";
+          setTimeout(() => prog.classList.remove("show"), 3000);
+        } else {
+          prog.classList.add("error"); prog.classList.add("show");
+          prog.textContent = "APK is over 8 MB & Firebase Storage is not active. Upload APK to Google Drive and paste the link above (auto direct-download).";
+        }
+      }
+      e.target.value = "";
+    });
+
+    /* Chat System (User & Admin) */
+    function renderUserChatGamePicker() {
+      const c = $("user-chat-game-picker"); c.innerHTML = "";
+      const other = document.createElement("button");
+      other.type = "button";
+      other.className = `game-pick-chip ${selectedChatGame.id === "other" ? "selected" : ""}`;
+      other.innerHTML = `<span class="game-pick-other-icon">?</span><span>Other</span>`;
+      other.onclick = () => { selectedChatGame = { id: "other", name: "Other", logo: "" }; renderUserChatGamePicker(); };
+      c.appendChild(other);
+      games.forEach(g => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = `game-pick-chip ${selectedChatGame.id === g.id ? "selected" : ""}`;
+        chip.innerHTML = `<img src="${g.logo || "logo.png"}" alt="${g.name}"><span>${g.name}</span>`;
+        chip.onclick = () => { selectedChatGame = { id: g.id, name: g.name, logo: g.logo || "logo.png" }; renderUserChatGamePicker(); };
+        c.appendChild(chip);
+      });
+    }
+
+    function renderChatMessages(container, messagesObj, viewerRole) {
+      const list = messagesObj ? Object.values(messagesObj).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)) : [];
+      if (list.length === 0) {
+        container.innerHTML = `<p style="text-align:center; font-size:13.5px; color:var(--text-muted); margin-top:40px;">No messages yet. Say hi!</p>`;
+        return;
+      }
+      container.innerHTML = "";
+      list.forEach(m => {
+        const isMe = m.sender === viewerRole;
+        const div = document.createElement("div");
+        div.className = `chat-bubble ${isMe ? "me" : "them"}`;
+        let html = "";
+        if (m.gameName && m.sender === "user") {
+          html += `<div class="chat-tag">${m.gameLogo ? `<img src="${m.gameLogo}">` : "📌"}<span>${m.gameName}</span></div>`;
+        }
+        if (m.text) html += `<div>${m.text}</div>`;
+        if (m.mediaUrl) {
+          html += m.mediaType === "video"
+            ? `<video class="chat-media" src="${m.mediaUrl}" controls></video>`
+            : `<img class="chat-media" src="${m.mediaUrl}" alt="Attachment">`;
+        }
+        html += `<div class="chat-time">${fmtTime(m.createdAt)}</div>`;
+        div.innerHTML = html;
+        container.appendChild(div);
+      });
+      container.scrollTop = container.scrollHeight;
+    }
+
+    async function sendChatMessage(uid, senderRole, text, mediaUrl = "", mediaType = "") {
+      const now = Date.now();
+      const userName = currentUser ? (currentUser.displayName || currentUser.email.split("@")[0]) : "User";
+      const userEmail = currentUser ? currentUser.email : "";
+      const msg = { sender: senderRole, text, mediaUrl, mediaType, createdAt: now };
+      if (senderRole === "user") {
+        msg.gameId = selectedChatGame.id;
+        msg.gameName = selectedChatGame.name;
+        msg.gameLogo = selectedChatGame.logo;
+        await update(ref(db, `chats/${uid}`), { userName, userEmail, lastMessage: text || (mediaType === "video" ? "🎥 Video" : "📷 Photo"), updatedAt: now });
+      } else {
+        await update(ref(db, `chats/${uid}`), { lastMessage: `Admin: ${text || (mediaType === "video" ? "🎥 Video" : "📷 Photo")}`, updatedAt: now });
+      }
+      await push(ref(db, `chats/${uid}/messages`), msg);
+    }
+
+    $("user-chat-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser) return;
+      const text = $("user-chat-input").value.trim();
+      if (!text) return;
+      $("user-chat-input").value = "";
+      await sendChatMessage(currentUser.uid, "user", text);
+      $("user-feedback-success").classList.add("show");
+      setTimeout(() => $("user-feedback-success").classList.remove("show"), 4000);
+    });
+
+    $("user-chat-file").addEventListener("change", async (e) => {
+      const file = e.target.files[0]; if (!file || !currentUser) return;
+      const status = $("user-chat-upload-status");
+      const isVid = file.type.startsWith("video/");
+      try {
+        const url = isVid ? await uploadToStorage(file, "chat-media", status) : await compressImage(file, 720, 0.8);
+        await sendChatMessage(currentUser.uid, "user", "", url, isVid ? "video" : "image");
+      } catch {
+        status.classList.add("error", "show"); status.textContent = "Video upload needs Firebase Storage enabled.";
+        setTimeout(() => status.classList.remove("show", "error"), 3500);
+      }
+      e.target.value = "";
+    });
+
+    function renderAdminChatThreads() {
+      const listEl = $("admin-chat-threads");
+      const entries = Object.entries(allChats).sort((a, b) => (b[1].updatedAt || 0) - (a[1].updatedAt || 0));
+      if (entries.length === 0) {
+        listEl.innerHTML = `<p style="font-size:14px; color:var(--text-secondary);">No user chats yet.</p>`;
+        return;
+      }
+      listEl.innerHTML = "";
+      entries.forEach(([uid, chat]) => {
+        const item = document.createElement("div");
+        item.className = "chat-thread-item";
+        item.innerHTML = `
+          <div style="min-width:0;">
+            <div style="font-size:15px; font-weight:700;">${chat.userName || "User"}</div>
+            <div style="font-size:12.5px; color:var(--text-secondary);">${chat.userEmail || ""}</div>
+            <div style="font-size:13.5px; color:var(--text-primary); margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:260px;">${chat.lastMessage || ""}</div>
+          </div>
+          <div style="font-size:12px; color:var(--text-muted); white-space:nowrap;">${fmtTime(chat.updatedAt)}</div>
+        `;
+        item.onclick = () => {
+          activeAdminChatUid = uid;
+          $("admin-chat-user-name").textContent = chat.userName || "User";
+          $("admin-chat-user-email").textContent = chat.userEmail || "";
+          $("admin-chat-list-card").style.display = "none";
+          $("admin-chat-room-card").style.display = "block";
+          renderChatMessages($("admin-chat-messages"), chat.messages, "admin");
+        };
+        listEl.appendChild(item);
+      });
+    }
+
+    $("admin-chat-back-btn").addEventListener("click", () => {
+      activeAdminChatUid = null;
+      $("admin-chat-room-card").style.display = "none";
+      $("admin-chat-list-card").style.display = "block";
+    });
+
+    $("admin-chat-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!activeAdminChatUid) return;
+      const text = $("admin-chat-input").value.trim();
+      if (!text) return;
+      $("admin-chat-input").value = "";
+      await sendChatMessage(activeAdminChatUid, "admin", text);
+    });
+
+    $("admin-chat-file").addEventListener("change", async (e) => {
+      const file = e.target.files[0]; if (!file || !activeAdminChatUid) return;
+      const status = $("admin-chat-upload-status");
+      const isVid = file.type.startsWith("video/");
+      try {
+        const url = isVid ? await uploadToStorage(file, "chat-media", status) : await compressImage(file, 720, 0.8);
+        await sendChatMessage(activeAdminChatUid, "admin", "", url, isVid ? "video" : "image");
+      } catch {
+        status.classList.add("error", "show"); status.textContent = "Video upload needs Firebase Storage enabled.";
+        setTimeout(() => status.classList.remove("show", "error"), 3500);
+      }
+      e.target.value = "";
+    });
+
+    $("copy-email-btn").addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText("ufgamesofficial@gmail.com"); $("copy-email-btn").textContent = "Copied!"; setTimeout(() => $("copy-email-btn").textContent = "Copy Email", 1800); }
+      catch { window.location.href = "mailto:ufgamesofficial@gmail.com"; }
+    });
+
+    /* Admin Game Media & Form */
+    function renderDraftMedia() {
+      const c = $("admin-media-preview"); c.innerHTML = "";
+      draftMediaList.forEach((m, i) => {
+        const box = document.createElement("div"); box.className = "media-preview-item";
+        box.innerHTML = m.type === "video" ? `<video src="${m.url}" muted></video>` : `<img src="${m.url}">`;
+        const rm = document.createElement("button"); rm.type = "button"; rm.className = "media-remove-btn"; rm.textContent = "×";
+        rm.onclick = () => { draftMediaList.splice(i, 1); renderDraftMedia(); };
+        box.appendChild(rm); c.appendChild(box);
+      });
+    }
+
+    $("game-logo-input").addEventListener("input", e => updateLogoPreview($("game-logo-preview"), e.target.value));
+    $("site-logo-input").addEventListener("input", e => updateLogoPreview($("site-logo-preview"), e.target.value));
+    $("game-logo-file").addEventListener("change", async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const d = await compressImage(f, 360, 0.85);
+      $("game-logo-input").value = d; updateLogoPreview($("game-logo-preview"), d); e.target.value = "";
+    });
+    $("site-logo-file").addEventListener("change", async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const d = await compressImage(f, 360, 0.85);
+      $("site-logo-input").value = d; updateLogoPreview($("site-logo-preview"), d); e.target.value = "";
+    });
+    $("add-media-url-btn").addEventListener("click", () => {
+      const u = $("game-media-url-input").value.trim(); if (!u) return;
+      draftMediaList.push({ type: /\.(mp4|webm|ogg|mov)(\?|$)/i.test(u) ? "video" : "image", url: u });
+      $("game-media-url-input").value = ""; renderDraftMedia();
+    });
+    $("game-media-files").addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files || []), prog = $("media-upload-progress");
+      for (const f of files) {
+        if (f.type.startsWith("video/")) {
+          try { draftMediaList.push({ type: "video", url: await uploadToStorage(f, "game-media", prog) }); renderDraftMedia(); }
+          catch { prog.classList.add("error", "show"); prog.textContent = "Video upload needs Firebase Storage, or paste video URL."; }
+        } else {
+          draftMediaList.push({ type: "image", url: await compressImage(f, 800, 0.8) }); renderDraftMedia();
+        }
+      }
+      e.target.value = "";
+    });
+
+    function resetGameForm() {
+      $("edit-game-id").value = ""; $("admin-game-form").reset();
+      updateLogoPreview($("game-logo-preview"), ""); draftMediaList = []; renderDraftMedia();
+      $("admin-game-form-title").textContent = "Upload New Game"; $("save-game-btn").textContent = "Upload Game";
+      $("cancel-edit-game-btn").style.display = "none";
+    }
+    $("cancel-edit-game-btn").addEventListener("click", resetGameForm);
+
+    $("admin-game-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const editId = $("edit-game-id").value;
+      const payload = {
+        name: $("game-name-input").value.trim(),
+        category: $("game-cat-input").value,
+        size: $("game-size-input").value.trim() || "APK",
+        logo: $("game-logo-input").value.trim() || siteSettings.logo,
+        apkUrl: $("game-apk-input").value.trim(),
+        description: $("game-desc-input").value.trim(),
+        media: draftMediaList,
+        updatedAt: Date.now()
+      };
+      const btn = $("save-game-btn"); btn.disabled = true;
+      try {
+        if (editId) { await update(ref(db, `games/${editId}`), payload); alert("Game updated!"); }
+        else { payload.createdAt = Date.now(); payload.purchases = 0; await push(ref(db, "games"), payload); alert("Game uploaded!"); }
+        resetGameForm();
+      } catch (err) { alert("Error: " + err.message); }
+      finally { btn.disabled = false; }
+    });
+
+    function renderAdminGamesList() {
+      const c = $("admin-games-list");
+      if (games.length === 0) { c.innerHTML = `<p style="font-size:14px; color:var(--text-secondary);">No games uploaded yet.</p>`; return; }
+      c.innerHTML = "";
+      games.forEach(g => {
+        const item = document.createElement("div"); item.className = "admin-list-item";
+        item.innerHTML = `
+          <div class="admin-item-left">
+            <img src="${g.logo || "logo.png"}" style="width:48px; height:48px; border-radius:12px; object-fit:cover;">
+            <div><div style="font-size:15px; font-weight:700;">${g.name}</div><div style="font-size:12.5px; color:var(--text-secondary);">${g.category || "Game"} • ${g.size || "APK"}</div></div>
+          </div>
+          <div class="admin-item-actions">
+            <button type="button" class="soft-pill-btn" data-dl>Download Free</button>
+            <button type="button" class="soft-pill-btn" data-edit>Edit</button>
+            <button type="button" class="danger-pill-btn" data-del>Delete</button>
+          </div>`;
+        item.querySelector("[data-dl]").onclick = () => triggerDirectDownload(g.apkUrl, g.name);
+        item.querySelector("[data-edit]").onclick = () => {
+          $("edit-game-id").value = g.id; $("game-name-input").value = g.name || ""; $("game-cat-input").value = g.category || "Action";
+          $("game-size-input").value = g.size || ""; $("game-logo-input").value = g.logo || ""; updateLogoPreview($("game-logo-preview"), g.logo || "");
+          $("game-apk-input").value = g.apkUrl || ""; $("game-desc-input").value = g.description || "";
+          draftMediaList = Array.isArray(g.media) ? [...g.media] : []; renderDraftMedia();
+          $("admin-game-form-title").textContent = `Edit Game: ${g.name}`; $("save-game-btn").textContent = "Save Changes";
+          $("cancel-edit-game-btn").style.display = "inline-flex"; document.querySelector(".admin-body").scrollTo({ top: 0, behavior: "smooth" });
+        };
+        item.querySelector("[data-del]").onclick = () => { if (confirm(`Delete "${g.name}"?`)) remove(ref(db, `games/${g.id}`)); };
+        c.appendChild(item);
+      });
+    }
+
+    $("admin-sub-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await set(ref(db, "subscriptionConfig"), {
+        price: Number($("sub-price-input").value) || 0,
+        days: Number($("sub-days-input").value) || 30,
+        benefits: $("sub-benefits-input").value.split("\n").map(l => l.trim()).filter(Boolean)
+      });
+      $("sub-save-success").classList.add("show"); setTimeout(() => $("sub-save-success").classList.remove("show"), 3000);
+    });
+
+    function renderAdminReports() {
+      const now = Date.now();
+      $("report-total-count").textContent = reports.length;
+      $("report-active-count").textContent = reports.filter(r => (r.expiresAt || 0) > now).length;
+      $("report-total-revenue").textContent = `₹${reports.reduce((s, r) => s + Number(r.price || 0), 0)}`;
+      const c = $("admin-reports-list");
+      if (reports.length === 0) { c.innerHTML = `<p style="font-size:14px; color:var(--text-secondary);">No subscription purchases yet.</p>`; return; }
+      c.innerHTML = reports.map(r => {
+        const active = (r.expiresAt || 0) > now;
+        return `<div class="admin-list-item"><div><div style="font-size:15px; font-weight:700;">${r.name || "User"}</div><div style="font-size:13px; color:var(--text-secondary);">${r.email || ""}</div><div style="font-size:12px; color:var(--text-muted); margin-top:4px;">Purchased: ${fmtDate(r.purchasedAt)} • Expires: ${fmtDate(r.expiresAt)}</div></div><div style="text-align:right;"><div style="font-size:16px; font-weight:800; color:var(--blue-primary);">₹${r.price || 0}</div><div style="font-size:12px; font-weight:700; color:${active ? "#059669" : "#dc2626"};">${active ? "Active" : "Expired"}</div></div></div>`;
+      }).join("");
+    }
+
+    $("toggle-edit-mode-btn").addEventListener("click", () => {
+      editModeEnabled = !editModeEnabled;
+      $("admin-site-form").classList.toggle("locked", !editModeEnabled);
+      $("toggle-edit-mode-btn").textContent = editModeEnabled ? "Edit Mode: ON" : "Enable Edit Mode";
+    });
+    document.querySelectorAll(".color-swatch").forEach(s => s.onclick = () => { $("site-color-input").value = s.dataset.color; applySiteSettings({ ...siteSettings, color: s.dataset.color }); });
+    $("site-color-input").addEventListener("input", e => applySiteSettings({ ...siteSettings, color: e.target.value }));
+    $("admin-site-form").addEventListener("submit", async (e) => {
+      e.preventDefault(); if (!editModeEnabled) return;
+      await set(ref(db, "settings"), { name: $("site-name-input").value.trim() || "UF Games", logo: $("site-logo-input").value.trim() || "logo.png", color: $("site-color-input").value || "#0b57d0" });
+      $("site-save-success").classList.add("show"); setTimeout(() => $("site-save-success").classList.remove("show"), 3000);
+    });
+
+    document.querySelectorAll("[data-admin-tab]").forEach(btn => btn.onclick = () => {
+      document.querySelectorAll("[data-admin-tab]").forEach(b => b.classList.remove("active")); btn.classList.add("active");
+      document.querySelectorAll(".admin-section").forEach(s => s.classList.remove("active"));
+      $(`admin-tab-${btn.dataset.adminTab}`).classList.add("active");
+    });
+
+    /* Main Store Rendering */
+    const emptyHTML = (t, d) => `<div class="empty-card"><div class="empty-icon-circle">🎮</div><h3>${t}</h3><p>${d}</p></div>`;
+    function renderGameRows(el, list, et, ed) {
+      if (list.length === 0) { el.innerHTML = emptyHTML(et, ed); return; }
+      const wrap = document.createElement("div"); wrap.className = "games-list-wrap";
+      list.forEach(g => {
+        const row = document.createElement("div"); row.className = "game-row";
+        row.innerHTML = `<img class="game-row-icon" src="${g.logo || siteSettings.logo}" alt="${g.name}"><div class="game-row-info"><div class="game-row-title">${g.name}</div><div class="game-row-sub">${g.category || "Game"}</div><div><span class="meta-badge">${g.size || "APK"}</span></div></div>`;
+        row.onclick = () => openDetail(g);
+        wrap.appendChild(row);
+      });
+      el.innerHTML = ""; el.appendChild(wrap);
+    }
+
+    function renderGamesTab() {
+      const list = [...games];
+      if (currentFilter === "latest") list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      else if (currentFilter === "oldest") list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+      else list.sort((a, b) => (b.purchases || 0) - (a.purchases || 0));
+      renderGameRows($("games-container"), list, "No Games Yet", "New games are coming soon. Stay tuned!");
+    }
+    function renderSearchBrowse() { renderGameRows($("search-browse-list"), games, "No Games Yet", "Games will appear here as soon as they are released."); }
+
+    function renderSearchOverlay() {
+      const q = searchInputEl.value.trim();
+      $("clear-search-btn").style.display = q ? "flex" : "none";
+      const body = $("search-overlay-body");
+      if (!q) {
+        if (recentSearches.length === 0) { body.innerHTML = emptyHTML(`Search ${siteSettings.name}`, "Type a game name to search."); return; }
+        body.innerHTML = `<div class="recent-title">Recent searches</div>`;
+        recentSearches.forEach(t => {
+          const item = document.createElement("div"); item.className = "recent-item";
+          item.innerHTML = `<div class="recent-left"><div class="recent-clock">🕒</div><div>${t}</div></div><div>↖</div>`;
+          item.onclick = () => { searchInputEl.value = t; renderSearchOverlay(); };
+          body.appendChild(item);
+        });
+        return;
+      }
+      const filtered = games.filter(g => g.name.toLowerCase().includes(q.toLowerCase()) || (g.category && g.category.toLowerCase().includes(q.toLowerCase())));
+      renderGameRows(body, filtered, games.length === 0 ? "No Games Yet" : "No Games Found", games.length === 0 ? "New games are coming soon." : `No results for "${q}".`);
+    }
+
+    function openDetail(g) {
+      activeDetailGame = g;
+      $("detail-icon").src = g.logo || siteSettings.logo;
+      $("detail-name").textContent = g.name;
+      $("detail-about-text").textContent = g.description;
+      const cta = $("detail-cta");
+      if (hasActiveSub()) {
+        cta.textContent = "Download APK";
+        cta.onclick = () => { triggerDirectDownload(g.apkUrl, g.name); if (g.id) update(ref(db, `games/${g.id}`), { purchases: (g.purchases || 0) + 1 }); };
+      } else {
+        cta.textContent = `Purchase Subscription (₹${subConfig.price})`;
+        cta.onclick = openSubModal;
+      }
+      const shots = $("detail-shots"); shots.innerHTML = "";
+      (Array.isArray(g.media) ? g.media : []).forEach(m => {
+        const el = document.createElement(m.type === "video" ? "video" : "img");
+        el.src = m.url; if (m.type === "video") el.controls = true;
+        shots.appendChild(el);
+      });
+      detailOverlayEl.classList.add("open");
+    }
+
+    function switchTab(t) {
+      document.querySelectorAll(".tab-view").forEach(v => v.classList.remove("active"));
+      $(`view-${t}`).classList.add("active");
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === t));
+      if (t === "games") renderGamesTab();
+      if (t === "search") renderSearchBrowse();
+    }
+
+    document.querySelectorAll(".nav-btn").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+    document.querySelectorAll("[data-jump-you]").forEach(b => b.onclick = () => switchTab("you"));
+    $("you-back-btn").onclick = () => switchTab("games");
+    document.querySelectorAll(".filter-pill[data-filter]").forEach(p => p.onclick = () => {
+      currentFilter = p.dataset.filter;
+      document.querySelectorAll(".filter-pill[data-filter]").forEach(x => x.classList.remove("active"));
+      p.classList.add("active"); renderGamesTab();
+    });
+    $("open-search-btn").onclick = () => { searchOverlayEl.classList.add("open"); renderSearchOverlay(); setTimeout(() => searchInputEl.focus(), 120); };
+    $("close-search-btn").onclick = () => { searchOverlayEl.classList.remove("open"); searchInputEl.blur(); };
+    $("clear-search-btn").onclick = () => { searchInputEl.value = ""; searchInputEl.focus(); renderSearchOverlay(); };
+    searchInputEl.addEventListener("input", renderSearchOverlay);
+    searchInputEl.addEventListener("keydown", e => {
+      if (e.key === "Enter" && searchInputEl.value.trim()) {
+        const t = searchInputEl.value.trim();
+        recentSearches = [t, ...recentSearches.filter(x => x.toLowerCase() !== t.toLowerCase())].slice(0, 6);
+        safeSet("uf_recent_searches", JSON.stringify(recentSearches));
+        renderSearchOverlay();
+      }
+    });
+    document.querySelectorAll(".cat-pill").forEach(c => c.onclick = () => {
+      searchOverlayEl.classList.add("open"); searchInputEl.value = c.dataset.cat; renderSearchOverlay();
+    });
+    $("close-detail-btn").onclick = () => detailOverlayEl.classList.remove("open");
+    $("you-sub-btn").onclick = () => { if (!hasActiveSub()) openSubModal(); };
+    $("admin-btn").onclick = () => {
+      if (isAdminSession) adminOverlayEl.classList.add("open");
+      else { openedAdminFromApp = true; showAuthPanel("admin"); authScreenEl.classList.add("show"); }
+    };
+
+    applySiteSettings(siteSettings);
+    renderGamesTab();
+    renderSearchBrowse();
+    renderUserChatGamePicker();
+  </script>
+</body>
+</html>
